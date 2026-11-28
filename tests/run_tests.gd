@@ -161,6 +161,86 @@ func test_bumper_kicks_ball_away() -> void:
 	check(s.balls[0].pos.x < 300.0, "ball should be kicked back past its start (kick >= bumper_min_speed)")
 
 
+func test_spring_kicks_on_face_side_only() -> void:
+	var t := _tuning()
+	# Vertical rail at x=600; bouncy face points left (toward the ball).
+	var mk := func(face: Vector2) -> BallSim:
+		var s := _box_sim(t)
+		s.springs.append({a = Vector2(600, 250), b = Vector2(600, 450), face = face, kick = 600.0})
+		s.add_ball(Vector2(300, 350))
+		s.shoot(0, Vector2(700, 0))
+		return s
+	var front: BallSim = mk.call(Vector2.LEFT)
+	var ev := _run(front, 1.0)
+	check(ev.any(func(e): return e.type == &"spring"), "expected a spring event on the face side")
+	var back: BallSim = mk.call(Vector2.RIGHT)
+	var ev2 := _run(back, 1.0)
+	check(not ev2.any(func(e): return e.type == &"spring"), "back side is a plain wall")
+	check(ev2.any(func(e): return e.type == &"wall"), "back side should give a wall event")
+	check(front.balls[0].pos.x < back.balls[0].pos.x - 100.0, "spring face should send the ball much further back")
+
+
+func test_jump_pad_carries_ball_over_water() -> void:
+	var s := _box_sim(_tuning())
+	s.zones.append({rect = Rect2(400, 200, 150, 300), surface = &"water"})
+	s.pads.append({pos = Vector2(300, 350), dir = Vector2.RIGHT, half = Vector2(30, 50), distance = 320.0, min_speed = 650.0})
+	s.add_ball(Vector2(150, 350))
+	s.shoot(0, Vector2(400, 0))   # slow: the pad's min_speed takes over
+	var ev := _run(s, 4.0)
+	check(ev.any(func(e): return e.type == &"jump"), "expected a jump event")
+	check(ev.any(func(e): return e.type == &"land"), "expected a land event")
+	check(not ev.any(func(e): return e.type == &"hazard"), "should fly over the water")
+	check(s.balls[0].pos.x > 560.0, "should land past the water, at %s" % s.balls[0].pos)
+	check(s.balls[0].resting and not s.balls[0].flying(), "should end up resting on the ground")
+
+
+func test_jump_pad_launches_along_its_arrow() -> void:
+	var s := _box_sim(_tuning())
+	s.pads.append({pos = Vector2(400, 350), dir = Vector2.UP, half = Vector2(30, 40), distance = 200.0, min_speed = 650.0})
+	s.add_ball(Vector2(250, 350))
+	s.shoot(0, Vector2(700, 0))
+	for i in 60:
+		for e in s.step(1.0 / 60.0):
+			if e.type == &"jump":
+				check(s.balls[0].vel.normalized().is_equal_approx(Vector2.UP), "launch along the pad's dir")
+				check(s.balls[0].vel.length() >= 650.0, "at least min_speed")
+				return
+	check(false, "never jumped")
+
+
+func test_flying_ball_cannot_be_grabbed() -> void:
+	var t := _tuning()
+	var s := _box_sim(t)
+	s.add_ball(Vector2(500, 350))
+	s.balls[0].vel = Vector2(600, 0)
+	s.balls[0].air = 0.3
+	s.balls[0].air_total = 0.5
+	var inp := ShotInput.new(t)
+	check(inp.press(0, Vector2(10, 10), s) == null, "no grabbing mid-air")
+
+
+func test_spinner_pushes_resting_ball() -> void:
+	var s := _box_sim(_tuning())
+	# Arm starts pointing right and turns clockwise (screen y down) toward the ball below it.
+	s.spinners.append({pos = Vector2(500, 350), length = 100.0, arms = 1, omega = deg_to_rad(60.0), phase = 0.0, hub = 18.0})
+	s.add_ball(Vector2(560, 420))
+	var ev := _run(s, 2.0)
+	check(ev.any(func(e): return e.type == &"spinner"), "the arm should hit the ball")
+	check(s.balls[0].pos.distance_to(Vector2(560, 420)) > 20.0, "ball should have been pushed")
+
+
+func test_predict_matches_real_shot_with_spinner() -> void:
+	var s := _box_sim(_tuning())
+	s.spinners.append({pos = Vector2(550, 350), length = 120.0, arms = 3, omega = deg_to_rad(45.0), phase = 0.3, hub = 18.0})
+	s.add_ball(Vector2(200, 350))
+	_run(s, 0.37)   # sim clock not at zero
+	var v := Vector2(1100, 60)
+	var path := s.predict(0, v, -1, 6.0)
+	s.shoot(0, v)
+	_run(s, 6.0)
+	check(path[-1].distance_to(s.balls[0].pos) < 2.0, "prediction end %s != real end %s" % [path[-1], s.balls[0].pos])
+
+
 # --- ShotInput ---------------------------------------------------------------
 
 func test_dead_zone_cancels() -> void:
@@ -284,7 +364,7 @@ func test_worlds_list_meadow_in_order() -> void:
 	check(worlds.worlds.size() >= 1, "no worlds")
 	var meadow := worlds.worlds[0]
 	check(meadow.id == &"meadow", "first world should be meadow")
-	check(meadow.levels.size() == 4, "meadow should have 4 holes, has %d" % meadow.levels.size())
+	check(meadow.levels.size() == 8, "meadow should have 8 holes, has %d" % meadow.levels.size())
 	var ids := {}
 	for w in worlds.worlds:
 		for l in w.levels:
@@ -303,6 +383,27 @@ func test_validator_catches_problems() -> void:
 	level.get_node("Hole").queue_free()
 	level.remove_child(level.get_node("Hole"))
 	check(" ".join(level.validate()).contains("exactly one Hole"), "missing hole should be reported")
+	level.free()
+
+
+func test_validator_catches_jump_into_water_and_squeezing_spinner() -> void:
+	var level: Level = load("res://levels/_template.tscn").instantiate()
+	var pond := Zone.new()
+	pond.surface = Zone.Surface.WATER
+	pond.size = Vector2(120, 200)
+	pond.position = Vector2(420, 300)
+	level.add_child(pond)
+	var pad := JumpPad.new()
+	pad.position = Vector2(330, 300)
+	pad.distance = 120.0
+	level.add_child(pad)
+	var spin := Spinner.new()
+	spin.position = Vector2(600, 384)
+	spin.arm_length = 80.0    # template wall at x=512 is 88 px away: too tight
+	level.add_child(spin)
+	var all := " ".join(level.validate())
+	check(all.contains("lands in the water"), "pad landing in water should warn: " + all)
+	check(all.contains("squeezed"), "spinner too close to a wall should warn: " + all)
 	level.free()
 
 

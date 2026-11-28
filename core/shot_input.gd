@@ -115,7 +115,7 @@ func launch_velocity(g: Gesture, sim: BallSim) -> Vector2:
 
 
 func _can_grab(b: BallSim.Ball) -> bool:
-	if b.sunk:
+	if b.sunk or b.flying():
 		return false
 	if tuning.grab_mode == Tuning.GrabMode.RESTING_ONLY and b.vel != Vector2.ZERO:
 		return false

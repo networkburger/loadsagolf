@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="WorldList" load_steps=7 format=3]
+[gd_resource type="Resource" script_class="WorldList" load_steps=11 format=3]
 
 [ext_resource type="Script" path="res://core/level/world_list.gd" id="1"]
 [ext_resource type="Script" path="res://core/level/world.gd" id="2"]
@@ -6,12 +6,16 @@
 [ext_resource type="PackedScene" path="res://levels/w1_meadow/02.tscn" id="4"]
 [ext_resource type="PackedScene" path="res://levels/w1_meadow/03.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://levels/w1_meadow/04.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://levels/w1_meadow/05.tscn" id="7"]
+[ext_resource type="PackedScene" path="res://levels/w1_meadow/06.tscn" id="8"]
+[ext_resource type="PackedScene" path="res://levels/w1_meadow/07.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://levels/w1_meadow/08.tscn" id="10"]
 
 [sub_resource type="Resource" id="Resource_meadow"]
 script = ExtResource("2")
 id = &"meadow"
 color = Color(0.482, 0.851, 0.416, 1)
-levels = Array[PackedScene]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6")])
+levels = Array[PackedScene]([ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10")])
 
 [resource]
 script = ExtResource("1")

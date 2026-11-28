@@ -1,6 +1,6 @@
 # loadsagolf — Design Doc
 
-Status: draft v0.8 · 2026-11-26 (M0 scaffold built; picslide style applied; M2 level pipeline built). Decisions so far are logged in §11.
+Status: draft v0.9 · 2026-11-28 (M0 scaffold built; picslide style applied; M2 level pipeline built; Meadow grown to 8 holes with springs, jump pads and spinners). Decisions so far are logged in §11.
 
 ## 1. Pitch
 
@@ -122,8 +122,14 @@ Level (Node2D, core/level/level.gd)  # id, board_rect, aim_guide_bounces; draws 
 ├── Hole     (hole.gd)    # cup + flag (flag drawn above balls)
 ├── Wall…    (wall.gd, a Line2D)  # raised white rail; edit points with the Line2D handles
 ├── Zone…    (zone.gd)    # sand or water patch: size, corner_radius; centred on the node
-└── Bumper…  (bumper.gd)  # radius
+├── Bumper…  (bumper.gd)  # radius
+├── Spring…  (spring.gd)  # spring rail: length, kick; teal side (local -Y) bounces, back is a wall; rotate to aim
+├── JumpPad… (jump_pad.gd)# size, distance, min_speed; flings the ball along its arrows (local +X) through the air
+└── Spinner… (spinner.gd) # arms (1–4), arm_length, speed (°/s, sign = direction); node rotation = start angle
 ```
+- **Spring rail:** a flat trampoline. Hitting its teal side sends the ball off at `spring_restitution` (tuning) and never slower than the rail's `kick`, so even a gentle tap bounces well. It's musical like a bumper ("sproing", climbing the same scale streak). Its back is a plain wall.
+- **Jump pad:** rolling onto it launches the ball along its arrows at its own speed (or `min_speed` if faster), airborne for `distance` px. In the air the ball skips friction, surfaces (water, sand) and the hole, can't be grabbed and doesn't hit other balls, but walls still count so it can't leave the board. The ball grows and lifts while its shadow stays on the ground. "whee" on launch, "thup" on landing. The editor shows the hop and a landing ring.
+- **Spinner:** arms turn slowly around a purple hub. The sim has a clock (`BallSim.time`), and arm angles are a pure function of it, so the aim guide predicts spinners exactly. The arms push resting balls out of the way. Hits make a wooden "knock".
 - **The board** is a rounded white-bordered rectangle (`board_rect`, inside the 1024×768 safe area). Its border is the outer wall. Small boards suit early holes, and the game centres whatever size the level uses.
 - **Walls are `Line2D`s, not tiles.** Godot's point handles make them fast to draw, they look like picslide's rounded rails, and they map 1:1 onto the sim's segment geometry. Tile-painted walls (the original plan) would look blocky.
 - **Every node draws itself in the editor exactly as in game** (`@tool`), so what you see while editing is the level.
@@ -140,7 +146,11 @@ Level (Node2D, core/level/level.gd)  # id, board_rect, aim_guide_bounces; draws 
    - the board is inside the safe area
    - the tee, both 2P spots and the hole are on grass, clear of walls and bumpers, and on the fairway
    - nothing sits under the 4:3 button corner (shown red in the editor)
-   - no rotated or scaled zones or walls
+   - no rotated or scaled zones or walls (springs, pads and spinners may rotate, not scale)
+   - zones stay inside the fairway (they'd draw over the border)
+   - tee, 2P spots and hole clear of spring rails, jump pads and spinner sweeps
+   - every jump pad lands on the fairway and not in water
+   - spinner arms leave a ball-sized gap (2r + 4 px) to walls, springs, bumpers and other spinners, so balls can't get squeezed
    - the tee isn't right next to the hole
 5. Add the level to `levels/worlds.tres` (an inspector-editable list of worlds and their holes). The play order lives there, not in file names.
 6. Run `godot --headless -s tools/level_report.gd [level.tscn]`. It brute-forces 432 shots from the tee, plus second shots from wherever those stop, and reports the fewest shots found (1, 2, 3+), the hole-in-one rate and the splash rate. Use it to check every hole can be finished and to sense-check difficulty. `tests/run.sh` validates every level automatically.
@@ -153,11 +163,13 @@ Later (stretch goal): an in-game "sandbox" where kids place a few pieces themsel
 
 Each world brings in **one new idea**, plays with it for ~6–8 holes, then mixes it with earlier ones. The holes stay roughly as hard as before. They just get more interesting.
 
-### v1 scope: 2 worlds × 4 holes = 8 holes
+### v1 scope: 2 worlds, Meadow 8 holes + Beach 4 holes
+
+Meadow grew from 4 to 8 holes (2026-11-28) with three new toys: spring rails, jump pads and slowly turning spinners. The water in holes 6 and 8 previews the Beach's splash-and-return.
 
 | World | Theme | Holes | New thing |
 |---|---|---|---|
-| 1 Meadow ✅ built | green, flowers | 1. Straight shot · 2. Corner (bank off a wall) · 3. Zig-zag corridor · 4. First bumpers | Aim and shoot, walls, bank shots, bumpers (springy, loud) |
+| 1 Meadow ✅ built (8 holes) | green, flowers | 1. Straight shot · 2. Corner (bank off a wall) · 3. Zig-zag corridor · 4. First bumpers · 5. Trampoline bank around a long wall · 6. Jump the river · 7. Spinner gate · 8. Everything: jump the pond or bank off bumpers, then past the spinner | Aim and shoot, walls, bank shots, bumpers, spring rails, jump pads, spinners |
 | 2 Beach | sand, sea | 1. Sand patch · 2. Water to cross · 3. Sand + water together · 4. Mix of everything so far | Sand (slows the ball), water (gentle splash-and-return) |
 
 These 8 holes test every core system: the slingshot, walls, a prefab mechanic (bumpers), surface types (different friction and roll sounds), the no-fail hazard return, world unlocking and the celebration.
@@ -208,6 +220,9 @@ The architecture should make each of these "one new prefab plus a few tiles". We
 | Enter sand | soft "pff" puff | entry speed |
 | Water | "plop" + bubbles, then a "pop" when the ball comes back | — |
 | Slope / boost pad | "whoosh" | — |
+| Spring rail | "sproing": springy glide with a fading warble + marimba note | climbs the pentatonic scale, sharing the bumper streak |
+| Jump pad | "whee" on launch (rising glide + whoosh), "thup" on landing | landing speed → volume |
+| Spinner arm | wooden "knock" | impact speed → volume, slight pitch |
 | Ball–ball hit (2P) | big wooden "CLACK" | impact speed → volume; pitch per ball |
 | Grab moving ball | brake "skrrt" | speed removed → volume and length |
 | Hole winner (2P) | crown "ta-da" in the ball's pitch | — |
@@ -239,6 +254,7 @@ tools/sfx/
     impacts.py      # wall, boing, clack, rattle
     surfaces.py     # pff, plop, pop
     rewards.py      # plunk, jingle, ding
+    toys.py         # sproing, whee, thup, knock
   render.py         # → audio/sfx/<name>_<nn>.wav (and <name>_loop.wav), seeded + reproducible;
                     #   also writes tools/sfx/out/index.html to audition everything
 ```
@@ -281,19 +297,20 @@ core/
   ball_view.gd               # one ball: drawing, squash & stretch
   palette.gd, backdrop.gd, fx.gd   # picslide look: colours, table background, sparkles + confetti
   ui/icon_button.gd          # picslide round icon button
-  level/                     # level.gd (root, validator, build_sim), wall, zone, bumper, tee, hole,
+  level/                     # level.gd (root, validator, build_sim), wall, zone, bumper, spring,
+                             # jump_pad, spinner, tee, hole,
                              # world.gd + world_list.gd (running order)
 scenes/game.tscn             # plays levels: input, sound, haptics, fx, HUD, hole-to-hole transitions
 levels/
   _template.tscn, _sandbox.tscn
-  w1_meadow/01–04.tscn
+  w1_meadow/01–08.tscn
   worlds.tres
 audio/sfx/                   # rendered WAVs (committed)
 tools/
   sfx/                       # synthesis scripts (see §7)
   level_report.gd            # brute-force "can this hole be finished, in how many shots?"
   deploy-android.sh          # export + install + launch on the tablet
-  screenshot.tscn            # offscreen render: -- --scene=… --level=… --size=… --seconds=… [--demo-aim|--demo-win]
+  screenshot.tscn            # offscreen render: -- --scene=… --level=… --size=… --seconds=… [--demo-aim|--demo-win|--demo-shot=<speed>]
 tests/
   run.sh, run_tests.gd       # headless: sim, input, every level validates, worlds list
 ```
@@ -313,15 +330,17 @@ tests/
 | M3 | **World 2 + progression** | Sand, water and hazard return. All 4 Beach holes. Level-select map, save/unlock, roll loop per surface. |
 | M4 | **Polish + ship prep** | Final art and sound pass, decor critters, collectibles, parental gate, app icons. Tested on a real iPad via TestFlight. Store listings (Kids / Families). |
 
-### Where we are (2026-11-26)
+### Where we are (2026-11-28)
 
 **Done:**
 - M0 scaffold: sim, slingshot, grab variants, 1P/2P, latency test mode
 - picslide look and sound, playtested on desktop and approved
 - M2 level pipeline and Meadow holes 1–4, playtested and approved ("no notes")
+- Meadow holes 5–8 with three new toys: spring rails, jump pads, spinners (2026-11-28). Tests and the level report pass; **not yet playtested**
 - Repo: github.com/networkburger/loadsagolf, committing straight to `main` until v1
 
 **Next up, in order:**
+0. **Playtest Meadow 5–8** and tune: spring kick, jump distances, spinner speeds, the sounds.
 1. **M3 Beach world:** 4 holes (sand patch · water to cross · sand + water · a mix of everything), built from the mechanics in `levels/_sandbox.tscn`. Then the level-select map, save/unlock (`user://` JSON) and the world-unlock celebration.
 2. **M2 remainder, CI:** GitHub Actions builds the Android APK on push, and iOS (macOS runner → TestFlight). Needs an Apple Developer account and App Store Connect API key from the user, and possibly one short borrowed-Mac session for signing.
 3. **M0 remainder, on the tablet** (when it's free):

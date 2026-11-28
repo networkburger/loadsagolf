@@ -1,0 +1,39 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://core/level/level.gd" id="level"]
+[ext_resource type="Script" path="res://core/level/tee.gd" id="tee"]
+[ext_resource type="Script" path="res://core/level/hole.gd" id="hole"]
+[ext_resource type="Script" path="res://core/level/wall.gd" id="wall"]
+[ext_resource type="Script" path="res://core/level/bumper.gd" id="bumper"]
+[ext_resource type="Script" path="res://core/level/zone.gd" id="zone"]
+[ext_resource type="Script" path="res://core/level/spring.gd" id="spring"]
+[ext_resource type="Script" path="res://core/level/jump_pad.gd" id="pad"]
+[ext_resource type="Script" path="res://core/level/spinner.gd" id="spinner"]
+
+[node name="Level" type="Node2D"]
+script = ExtResource("level")
+id = "meadow-07"
+board_rect = Rect2(112, 96, 800, 576)
+
+[node name="Tee" type="Node2D" parent="."]
+position = Vector2(240, 384)
+script = ExtResource("tee")
+
+[node name="Hole" type="Node2D" parent="."]
+position = Vector2(780, 384)
+script = ExtResource("hole")
+
+[node name="WallTop" type="Line2D" parent="."]
+script = ExtResource("wall")
+points = PackedVector2Array(520, 112, 520, 250)
+
+[node name="WallBottom" type="Line2D" parent="."]
+script = ExtResource("wall")
+points = PackedVector2Array(520, 518, 520, 656)
+
+[node name="Spinner" type="Node2D" parent="."]
+position = Vector2(520, 384)
+rotation = 1.5708
+script = ExtResource("spinner")
+arm_length = 80.0
+speed = 45.0

@@ -1,0 +1,37 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://core/level/level.gd" id="level"]
+[ext_resource type="Script" path="res://core/level/tee.gd" id="tee"]
+[ext_resource type="Script" path="res://core/level/hole.gd" id="hole"]
+[ext_resource type="Script" path="res://core/level/wall.gd" id="wall"]
+[ext_resource type="Script" path="res://core/level/bumper.gd" id="bumper"]
+[ext_resource type="Script" path="res://core/level/zone.gd" id="zone"]
+[ext_resource type="Script" path="res://core/level/spring.gd" id="spring"]
+[ext_resource type="Script" path="res://core/level/jump_pad.gd" id="pad"]
+[ext_resource type="Script" path="res://core/level/spinner.gd" id="spinner"]
+
+[node name="Level" type="Node2D"]
+script = ExtResource("level")
+id = "meadow-06"
+board_rect = Rect2(64, 128, 896, 512)
+
+[node name="Tee" type="Node2D" parent="."]
+position = Vector2(180, 384)
+script = ExtResource("tee")
+
+[node name="Hole" type="Node2D" parent="."]
+position = Vector2(830, 384)
+script = ExtResource("hole")
+
+[node name="River" type="Node2D" parent="."]
+position = Vector2(520, 384)
+script = ExtResource("zone")
+surface = 1
+size = Vector2(150, 480)
+corner_radius = 0.0
+
+[node name="JumpPad" type="Node2D" parent="."]
+position = Vector2(370, 384)
+script = ExtResource("pad")
+size = Vector2(64, 150)
+distance = 300.0

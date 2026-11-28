@@ -1,0 +1,63 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://core/level/level.gd" id="level"]
+[ext_resource type="Script" path="res://core/level/tee.gd" id="tee"]
+[ext_resource type="Script" path="res://core/level/hole.gd" id="hole"]
+[ext_resource type="Script" path="res://core/level/wall.gd" id="wall"]
+[ext_resource type="Script" path="res://core/level/bumper.gd" id="bumper"]
+[ext_resource type="Script" path="res://core/level/zone.gd" id="zone"]
+[ext_resource type="Script" path="res://core/level/spring.gd" id="spring"]
+[ext_resource type="Script" path="res://core/level/jump_pad.gd" id="pad"]
+[ext_resource type="Script" path="res://core/level/spinner.gd" id="spinner"]
+
+[node name="Level" type="Node2D"]
+script = ExtResource("level")
+id = "meadow-08"
+board_rect = Rect2(64, 64, 896, 640)
+
+[node name="Tee" type="Node2D" parent="."]
+position = Vector2(170, 590)
+script = ExtResource("tee")
+
+[node name="Hole" type="Node2D" parent="."]
+position = Vector2(820, 190)
+script = ExtResource("hole")
+
+[node name="Pond" type="Node2D" parent="."]
+position = Vector2(520, 590)
+script = ExtResource("zone")
+surface = 1
+size = Vector2(180, 196)
+
+[node name="JumpPad" type="Node2D" parent="."]
+position = Vector2(330, 600)
+script = ExtResource("pad")
+size = Vector2(60, 120)
+distance = 340.0
+
+[node name="Divider" type="Line2D" parent="."]
+script = ExtResource("wall")
+points = PackedVector2Array(400, 420, 700, 420)
+
+[node name="Spring" type="Node2D" parent="."]
+position = Vector2(924, 560)
+rotation = -1.5708
+script = ExtResource("spring")
+length = 200.0
+
+[node name="Spinner" type="Node2D" parent="."]
+position = Vector2(820, 340)
+script = ExtResource("spinner")
+arms = 3
+arm_length = 70.0
+speed = -35.0
+
+[node name="Bumper" type="Node2D" parent="."]
+position = Vector2(400, 230)
+script = ExtResource("bumper")
+radius = 26.0
+
+[node name="Bumper2" type="Node2D" parent="."]
+position = Vector2(580, 170)
+script = ExtResource("bumper")
+radius = 22.0

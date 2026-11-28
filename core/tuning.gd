@@ -32,6 +32,7 @@ enum GrabMode {
 @export var ball_restitution := 0.9
 @export var bumper_restitution := 1.25   ## >1: bumpers add energy
 @export var bumper_min_speed := 380.0    ## bumpers always kick at least this hard
+@export var spring_restitution := 1.1    ## spring rail's bouncy face (its kick is per rail)
 
 @export_group("Hole")
 @export var hole_radius := 20.0

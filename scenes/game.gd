@@ -78,6 +78,12 @@ func _ready() -> void:
 	_load_level()
 	if "--demo-aim" in OS.get_cmdline_user_args():
 		_demo_aim.call_deferred()
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--demo-shot="):
+			# Screenshot helper: shoot ball 0 at the hole at this speed after 0.7 s.
+			var speed := float(a.trim_prefix("--demo-shot="))
+			get_tree().create_timer(0.7).timeout.connect(func():
+				sim.shoot(0, (sim.hole_pos - sim.balls[0].pos).normalized() * speed))
 	if "--demo-win" in OS.get_cmdline_user_args():
 		get_tree().create_timer(0.6).timeout.connect(func():
 			sim.balls[0].sunk = true
@@ -237,6 +243,11 @@ func _physics_process(dt: float) -> void:
 		var b := sim.balls[i]
 		views[i].position = b.pos
 		views[i].sunk = b.sunk
+		views[i].height = b.height()
+		views[i].z_index = 9 if b.flying() else 6   # above walls and the flag mid-hop
+	var spinner_nodes := level.spinners()
+	for j in spinner_nodes.size():
+		spinner_nodes[j].show_time(sim.time)
 
 
 func _on_event(e: Dictionary) -> void:
@@ -257,6 +268,38 @@ func _on_event(e: Dictionary) -> void:
 			level.bumpers()[e.bumper].hit()
 			views[e.ball].squash(sim.balls[e.ball].vel, 0.35)
 			_fx.sparkle(_to_screen(e.pos), 8, 0.6)
+		&"spring":
+			# Trampoline: musical like bumpers, and shares their climb up the scale.
+			var n: int = bumper_streak.get(e.ball, 0)
+			bumper_streak[e.ball] = n + 1
+			var step := mini(n, 9) + (2 if e.ball == 1 else 0)
+			Sfx.play(&"sproing", 1.0, Sfx.step_ratio(step), e.pos)
+			Haptics.tap()
+			var sp: Spring = level.springs()[e.spring]
+			sp.hit(sp.get_relative_transform_to_parent(level).affine_inverse() * e.pos)
+			views[e.ball].squash(sim.balls[e.ball].vel, 0.4)
+			_fx.sparkle(_to_screen(e.pos), 6, 0.5)
+		&"spinner":
+			var v := clampf(e.speed / 900.0, 0.0, 1.0)
+			if v > 0.06:
+				Sfx.play(&"knock", 0.25 + 0.75 * v, (0.95 + 0.1 * v) * _ball_pitch(e.ball), e.pos)
+				views[e.ball].squash(sim.balls[e.ball].pos - e.pos, v * 0.4)
+				level.spinners()[e.spinner].hit()
+				if v > 0.3:
+					Haptics.bump(v)
+		&"jump":
+			input.drop_ball(e.ball)
+			notch.erase(e.ball)
+			views[e.ball].set_stretch(Vector2.ZERO, 0.0)
+			Sfx.play(&"whee", 1.0, _ball_pitch(e.ball), e.pos)
+			Haptics.lift()
+			level.pads()[e.pad].hit()
+			_fx.sparkle(_to_screen(e.pos), 6, 0.5)
+		&"land":
+			var v := clampf(e.speed / 1000.0, 0.0, 1.0)
+			Sfx.play(&"thup", 0.5 + 0.5 * v, _ball_pitch(e.ball), e.pos)
+			Haptics.bump(0.4)
+			views[e.ball].squash(Vector2.DOWN, 0.3)
 		&"ball":
 			var v := clampf(e.speed / 800.0, 0.0, 1.0)
 			if v > 0.03:

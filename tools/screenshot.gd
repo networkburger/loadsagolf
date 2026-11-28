@@ -3,7 +3,7 @@ extends Node
 ## window manager (tiling WMs resize the real window).
 ##
 ##   godot res://tools/screenshot.tscn -- --scene=res://scenes/game.tscn \
-##       --size=1280x800 --seconds=1.5 --out=/tmp/shot.png [--demo-aim | --demo-win]
+##       --size=1280x800 --seconds=1.5 --out=/tmp/shot.png [--demo-aim | --demo-win | --demo-shot=<speed>]
 ##
 ## --size is in *screen* pixels; the scene is laid out like the real game
 ## (1024x768 safe area, 'expand' aspect).
